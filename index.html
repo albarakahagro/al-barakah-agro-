@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1b5e20" />
+  <title>আলবারাকা এগ্রো ফার্ম | Al-Barakah Agro Farm</title>
+  <link rel="icon" type="image/jpeg" href="Al-Barakah-Assets/favicon.jpg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css?v=9" />
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="header-left" onclick="navigateTo('dashboard')" style="cursor:pointer;">
+      <div class="logo-pill">
+        <img src="Al-Barakah-Assets/logo.png" alt="Logo" class="app-logo" />
+      </div>
+      <div class="title-wrap">
+        <h1 class="app-title">আলবারাকা এগ্রো ফার্ম</h1>
+        <i data-lucide="notebook-pen" class="title-icon"></i>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="header-search hide-sm">
+        <i data-lucide="search" class="icon-xs"></i>
+        <input type="text" id="globalSearchInput" placeholder="খুঁজুন (প্রোগ্রাম, প্রজেক্ট বা নোট)..." oninput="handleGlobalSearch(this.value)" />
+      </div>
+
+      <div id="networkStatus" class="status-badge online" title="নেটওয়ার্ক ও সিঙ্ক অবস্থা">
+        <span class="status-dot"></span>
+        <span id="networkText">অনলাইন</span>
+      </div>
+
+      <button id="syncBtn" class="btn-icon" onclick="manualSync()" title="ডাটা সিঙ্ক করুন">
+        <i data-lucide="refresh-cw" class="icon-xs"></i>
+      </button>
+
+      <div id="userBadge" class="user-badge" onclick="openAuthModal()" title="অ্যাকাউন্ট ও পারমিশন">
+        <span id="userName">লগইন করুন</span>
+        <span id="userRoleBadge" class="role-tag admin">অ্যাডমিন</span>
+        <i data-lucide="user" class="icon-sm"></i>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Vertical Icon Rail (matching reference UI) -->
+  <aside class="left-rail">
+    <button class="rail-btn" onclick="navigateTo('dashboard')" title="ড্যাশবোর্ড">
+      <i data-lucide="layout-dashboard" class="icon-sm"></i>
+    </button>
+    <button class="rail-btn" onclick="navigateTo('programs')" title="প্রোগ্রাম">
+      <i data-lucide="sprout" class="icon-sm"></i>
+    </button>
+    <button class="rail-btn" onclick="navigateTo('memos')" title="নোট ও মেমো">
+      <i data-lucide="file-text" class="icon-sm"></i>
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" onclick="openSettingsModal()" title="সেটিংস (Gemini AI ও Cloud Sync)">
+      <i data-lucide="settings" class="icon-sm"></i>
+    </button>
+    <button class="rail-btn" onclick="openAuthModal()" title="অ্যাকাউন্ট ও পারমিশন">
+      <i data-lucide="user-check" class="icon-sm"></i>
+    </button>
+  </aside>
+
+  <!-- Main Content Container -->
+  <main class="main-container">
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="view active">
+      <div class="business-center-stage">
+        <div class="biz-cards-grid">
+          <!-- Card 1: প্রোগ্রাম -->
+          <div class="biz-card" onclick="navigateTo('programs')">
+            <div class="biz-icon"><i data-lucide="sprout"></i></div>
+            <div class="biz-title">প্রোগ্রাম</div>
+            <div class="biz-sub" id="cardProgramCount">৪টি প্রোগ্রাম</div>
+          </div>
+
+          <!-- Card 2: নোট -->
+          <div class="biz-card" onclick="navigateTo('memos')">
+            <div class="biz-icon"><i data-lucide="file-text"></i></div>
+            <div class="biz-title">নোট</div>
+            <div class="biz-sub" id="cardMemoCount">২টি নোট</div>
+          </div>
+        </div>
+
+        <div class="biz-stats-bar">
+          <span><i data-lucide="sprout" class="icon-xs"></i> সক্রিয় প্রোগ্রাম: <strong id="statPrograms">0</strong></span>
+          <span><i data-lucide="file-text" class="icon-xs"></i> মোট নোট: <strong id="statMemos">0</strong></span>
+          <span><i data-lucide="wallet" class="icon-xs"></i> মোট খরচ: <strong id="statTotalExpense">৳ 0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PROGRAMS LIST VIEW (LEVEL 1) ==================== -->
+    <section id="view-programs" class="view">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('dashboard')">← ড্যাশবোর্ড</button>
+        <h2><i data-lucide="sprout" class="icon-md"></i> প্রোগ্রামসমূহ</h2>
+        <button class="btn-primary role-write" onclick="openNewProgramModal()">+ নতুন প্রোগ্রাম</button>
+      </div>
+      <div id="programsList" class="programs-grid"></div>
+    </section>
+
+    <!-- ==================== PROJECTS LIST VIEW (LEVEL 2) ==================== -->
+    <section id="view-projects" class="view">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('programs')">← সকল প্রোগ্রাম</button>
+        <h2 id="currentProgramHeader"><i data-lucide="folder-kanban" class="icon-md"></i> প্রজেক্টসমূহ</h2>
+        <button class="btn-primary role-write" onclick="openNewProjectModal()">+ নতুন প্রজেক্ট</button>
+      </div>
+      <div id="projectsList" class="programs-grid"></div>
+    </section>
+
+    <!-- ==================== PROGRAM DETAIL VIEW ==================== -->
+    <section id="view-program-detail" class="view">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('projects')">← প্রজেক্ট তালিকা</button>
+        <h2 id="detailProgramTitle">প্রজেক্টের নাম</h2>
+        <div class="header-actions">
+          <span id="detailProgramAge" class="age-badge">বয়স: ০ দিন</span>
+          <button class="btn-danger role-admin" onclick="deleteCurrentProgram()"><i data-lucide="trash-2" class="icon-xs"></i> মুছুন</button>
+        </div>
+      </div>
+
+      <div class="program-detail-layout">
+        <!-- Left Side: Description & Expenses -->
+        <div class="detail-left">
+          <div class="panel-box">
+            <div class="panel-header">
+              <h3><i data-lucide="clipboard-list" class="icon-sm"></i> প্রোগ্রামের বিবরণ</h3>
+              <button class="btn-sm btn-secondary role-write" onclick="editProgramDesc()"><i data-lucide="pencil" class="icon-xs"></i> এডিট</button>
+            </div>
+            <p id="detailProgramDesc" class="desc-text"></p>
+            <div class="program-dates-info">
+              <label style="display:flex; align-items:center; gap:8px;">
+                <span>শুরুর তারিখ:</span>
+                <input type="date" id="detailStartDateInput" class="inline-date-input role-write" onchange="updateProjectStartDate(this.value)" />
+                <strong id="detailStartDate" class="viewer-only-date"></strong>
+              </label>
+              <span>ধরন: <strong id="detailCategory">-</strong></span>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-header">
+              <h3><i data-lucide="receipt" class="icon-sm"></i> খরচের বিবরণ ও অটো হিসাব</h3>
+              <button class="btn-sm btn-primary role-write" onclick="openAddExpenseModal()">+ খরচ যোগ</button>
+            </div>
+
+            <div class="expense-summary-cards">
+              <div class="sum-box expense">
+                <small>মোট খরচ</small>
+                <strong id="progTotalExpense">৳ 0</strong>
+              </div>
+              <div class="sum-box income">
+                <small>মোট আয় / বিক্রয়</small>
+                <strong id="progTotalIncome">৳ 0</strong>
+              </div>
+              <div class="sum-box profit">
+                <small>লাভ / ক্ষতি</small>
+                <strong id="progNetProfit">৳ 0</strong>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>তারিখ</th>
+                    <th>বিবরণ / উদ্দেশ্য</th>
+                    <th>পরিমাণ × দর</th>
+                    <th>মোট (৳)</th>
+                    <th class="role-admin">অ্যাকশন</th>
+                  </tr>
+                </thead>
+                <tbody id="expenseTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Calendar & AI Schedule -->
+        <div class="detail-right">
+          <div class="panel-box calendar-panel">
+            <div class="panel-header">
+              <h3><i data-lucide="calendar" class="icon-sm"></i> প্রোগ্রাম ক্যালেন্ডার</h3>
+              <div class="cal-nav">
+                <button class="btn-sm" onclick="changeCalMonth(-1)">◀</button>
+                <span id="calMonthYear">মাস, বছর</span>
+                <button class="btn-sm" onclick="changeCalMonth(1)">▶</button>
+              </div>
+            </div>
+
+            <div class="cal-legend">
+              <span><i class="dot today"></i> আজ</span>
+              <span><i class="dot completed"></i> সম্পন্ন দিন</span>
+              <span><i class="dot task"></i> প্রোগ্রাম/কাজ আছে</span>
+            </div>
+
+            <div class="calendar-weekdays">
+              <div>রবি</div><div>সোম</div><div>মঙ্গল</div><div>বুধ</div><div>বৃহঃ</div><div>শুক্র</div><div>শনি</div>
+            </div>
+            <div id="calendarGrid" class="calendar-grid"></div>
+
+            <div id="selectedDateTasks" class="selected-date-box">
+              <h4 id="selectedDateTitle">তারিখ নির্বাচন করুন</h4>
+              <ul id="selectedDateTaskList"></ul>
+              <button class="btn-sm btn-primary role-write" onclick="openAddTaskModal()">+ এই দিনে কাজ যোগ করুন</button>
+            </div>
+          </div>
+
+          <!-- Program Schedule Input & Gemini AI -->
+          <div class="panel-box ai-panel role-write">
+            <div class="panel-header">
+              <h3><i data-lucide="sparkles" class="icon-sm"></i> প্রোগ্রাম শিডিউল ও Gemini AI</h3>
+            </div>
+            <p class="hint-text">ফসলের নাম বা তথ্য দিন, অথবা Gemini API Key ব্যবহার করে অটোমেটিক সম্পূর্ণ দিনের শিডিউল তৈরি করুন।</p>
+            <div class="form-group">
+              <input type="text" id="aiPromptInput" placeholder="যেমন: শসা চাষের ৪৫ দিনের সার, পানি ও ফল সংগ্রহের শিডিউল" />
+            </div>
+            <div class="ai-actions">
+              <button class="btn-primary" onclick="generateScheduleWithGemini()"><i data-lucide="sparkles" class="icon-xs"></i> Gemini AI দিয়ে তৈরি</button>
+              <button class="btn-secondary" onclick="loadSampleSchedule()"><i data-lucide="list-checks" class="icon-xs"></i> ডেমো শিডিউল লোড</button>
+            </div>
+            <div id="aiStatusMsg" class="ai-status"></div>
+
+            <hr style="margin:14px 0; border:none; border-top:1px solid var(--border);" />
+            <h4 style="margin-bottom:6px;"><i data-lucide="camera" class="icon-xs"></i> ছবি দিয়ে AI অবস্থা ও পরামর্শ (প্রতি কয়েকদিন পর)</h4>
+            <p class="hint-text">ফসল বা মাছের ছবি আপলোড করলে AI বলে দিবে এখন কী হাল-অবস্থায় আছে এবং কী করা লাগবে।</p>
+            <div class="form-group">
+              <input type="file" id="aiImageInput" accept="image/*" />
+            </div>
+            <button class="btn-primary" onclick="analyzeImageWithGemini()"><i data-lucide="scan-eye" class="icon-xs"></i> ছবি বিশ্লেষণ করুন (Gemini Vision)</button>
+            <div id="aiImageResult" class="ai-status" style="margin-top:8px; white-space:pre-line;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MEMOS VIEW ==================== -->
+    <section id="view-memos" class="view">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('dashboard')">← ড্যাশবোর্ড</button>
+        <h2><i data-lucide="file-text" class="icon-md"></i> মেমো ও নোটবুক</h2>
+        <button class="btn-primary role-write" onclick="openNewMemoModal()">+ নতুন মেমো</button>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="memoSearch" placeholder="মেমো খুঁজুন..." oninput="renderMemos()" />
+      </div>
+      <div id="memosList" class="memos-grid"></div>
+    </section>
+
+    <!-- ==================== DEMO VIEWS (Cashbook, Stock, Sales, Livestock) ==================== -->
+    <section id="view-cashbook" class="view">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('dashboard')">← ড্যাশবোর্ড</button>
+        <h2>💰 দৈনিক আয়-ব্যয় (ডেমো)</h2>
+      </div>
+      <div class="panel-box">
+        <p>এটি একটি ডেমো মডিউল। আপনার খামারের প্রতিদিনের নগদ লেনদেন এখানে ট্র্যাক করা যাবে।</p>
+        <table class="data-table">
+          <thead><tr><th>তারিখ</th><th>বিবরণ</th><th>ধরন</th><th>টাকা</th></tr></thead>
+          <tbody>
+            <tr><td>২০২৬-১২-১৫</td><td>শসা বিক্রয় (১২০ কেজি)</td><td><span class="badge-green">আয়</span></td><td>৳ ৪,৮০০</td></tr>
+            <tr><td>২০২৬-১২-১৫</td><td>শ্রমিক মজুরি (২ জন)</td><td><span class="badge-red">ব্যয়</span></td><td>৳ ১,২০০</td></tr>
+            <tr><td>২০২৬-১২-১৪</td><td>মাছের খাবার ক্রয়</td><td><span class="badge-red">ব্যয়</span></td><td>৳ ৩,৫০০</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-stock" class="view">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('dashboard')">← ড্যাশবোর্ড</button>
+        <h2>📦 স্টক ও ইনভেন্টরি (ডেমো)</h2>
+      </div>
+      <div class="panel-box">
+        <table class="data-table">
+          <thead><tr><th>পণ্যের নাম</th><th>ক্যাটাগরি</th><th>মজুদ পরিমাণ</th><th>অবস্থা</th></tr></thead>
+          <tbody>
+            <tr><td>হাইব্রিড শসা বীজ</td><td>বীজ</td><td>১৫ প্যাকেট</td><td><span class="badge-green">পর্যাপ্ত</span></td></tr>
+            <tr><td>ইউরিয়া সার</td><td>সার</td><td>২ বস্তা</td><td><span class="badge-amber">কমছে</span></td></tr>
+            <tr><td>ভাসমান মাছের খাবার</td><td>ফিড</td><td>৮ বস্তা</td><td><span class="badge-green">পর্যাপ্ত</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-sales" class="view">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('dashboard')">← ড্যাশবোর্ড</button>
+        <h2>🛒 বিক্রয় ও ক্রেতা (ডেমো)</h2>
+      </div>
+      <div class="panel-box">
+        <table class="data-table">
+          <thead><tr><th>ক্রেতার নাম</th><th>পণ্য</th><th>পরিমাণ</th><th>মোট মূল্য</th></tr></thead>
+          <tbody>
+            <tr><td>রহিম ট্রেডার্স</td><td>তাজা শসা</td><td>২০০ কেজি</td><td>৳ ৮,০০০</td></tr>
+            <tr><td>করিম মৎস্য আড়ৎ</td><td>রুই ও কাতলা</td><td>৮০ কেজি</td><td>৳ ২৪,০০০</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-livestock" class="view">
+      <div class="view-header">
+        <button class="btn-back" onclick="navigateTo('dashboard')">← ড্যাশবোর্ড</button>
+        <h2>🐄 গবাদি পশু ও মৎস্য (ডেমো)</h2>
+      </div>
+      <div class="dashboard-grid demo-cards">
+        <div class="dash-card"><img src="Al-Barakah-Assets/native-cow.webp" class="card-thumb" alt="Cow" /><h4>দেশি গরু (১২টি)</h4><p>স্বাস্থ্য ভালো, নিয়মিত টিকা সম্পন্ন।</p></div>
+        <div class="dash-card"><img src="Al-Barakah-Assets/bengal-goat.webp" class="card-thumb" alt="Goat" /><h4>ব্ল্যাক বেঙ্গল ছাগল (২৫টি)</h4><p>দুইটি নতুন বাচ্চা হয়েছে।</p></div>
+        <div class="dash-card"><img src="Al-Barakah-Assets/rohu-catla.webp" class="card-thumb" alt="Fish" /><h4>রুই ও কাতলা পুকুর</h4><p>পুকুর নং ১ ও ২-এ চাষ চলছে।</p></div>
+        <div class="dash-card"><img src="Al-Barakah-Assets/duck-hen.webp" class="card-thumb" alt="Duck" /><h4>হাঁস ও মুরগি (১২০টি)</h4><p>দৈনিক ডিম সংগ্রহ চলছে।</p></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== POPUP / MODALS ==================== -->
+  <!-- Today's Task Notification Popup (Individual Interactive Alerts) -->
+  <div id="todayPopupModal" class="modal">
+    <div class="modal-content popup-alert">
+      <span class="close-btn" onclick="closeModal('todayPopupModal')">&times;</span>
+      <div class="popup-icon"><i data-lucide="bell-ring"></i></div>
+      <h3 id="todayPopupTitle">আজকের কাজের রিমাইন্ডার</h3>
+      <p id="todayPopupCounter" class="hint-text" style="margin-bottom:8px;"></p>
+      <div id="todayPopupBody" class="popup-body"></div>
+      <div id="todayProgressBox" style="display:none; margin-bottom:12px; text-align:left;">
+        <label style="font-size:0.84rem; color:#fcd34d; display:block; margin-bottom:4px;">কাজটি কত দূর হলো? (লিখুন):</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="taskProgressNote" placeholder="যেমন: ৫০% শেষ, বাকিটা বিকালে..." style="flex:1; padding:7px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.35); color:#fff;" />
+          <button class="btn-sm btn-primary" onclick="saveTaskProgress()">সেভ</button>
+        </div>
+      </div>
+      <div class="popup-actions-row">
+        <button class="btn-primary btn-sm" onclick="handleAlertAction('done')">✅ হ্যাঁ, শেষ করেছি</button>
+        <button class="btn-secondary btn-sm" onclick="showProgressInput()">🔄 করছি (কত দূর?)</button>
+        <button class="btn-secondary btn-sm" onclick="handleAlertAction('later')">⏰ ঠিক আছে</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Program Modal -->
+  <div id="newProgramModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('newProgramModal')">&times;</span>
+      <h3>🌱 নতুন প্রোগ্রাম তৈরি করুন</h3>
+      <form onsubmit="saveNewProgram(event)">
+        <div class="form-group">
+          <label>প্রোগ্রামের নাম *</label>
+          <input type="text" id="progNameInput" required placeholder="যেমন: শসা চাষ - প্রজেক্ট ১" />
+        </div>
+        <div class="form-group">
+          <label>ক্যাটাগরি</label>
+          <select id="progCatInput">
+            <option value="সবজি চাষ">সবজি চাষ (শসা/করলা/টমেটো)</option>
+            <option value="মাছ চাষ">মাছ চাষ</option>
+            <option value="গবাদি পশু">গবাদি পশু</option>
+            <option value="ফল বাগান">ফল বাগান</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>শুরুর তারিখ *</label>
+          <input type="date" id="progDateInput" required />
+        </div>
+        <div class="form-group">
+          <label>বিবরণ</label>
+          <textarea id="progDescInput" rows="3" placeholder="জমির পরিমাণ, জাত, বা বিস্তারিত লিখুন..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary full-width">সংরক্ষণ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Project Modal (Level 2) -->
+  <div id="newProjectModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('newProjectModal')">&times;</span>
+      <h3>🌿 নতুন প্রজেক্ট তৈরি করুন</h3>
+      <form onsubmit="saveNewProject(event)">
+        <div class="form-group">
+          <label>প্রজেক্টের নাম *</label>
+          <input type="text" id="projNameInput" required placeholder="যেমন: শসা চাষ - ব্লক এ" />
+        </div>
+        <div class="form-group">
+          <label>শুরুর তারিখ *</label>
+          <input type="date" id="projDateInput" required />
+        </div>
+        <div class="form-group">
+          <label>বিবরণ</label>
+          <textarea id="projDescInput" rows="3" placeholder="জমির পরিমাণ, জাত, বা বিস্তারিত লিখুন..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary full-width">সংরক্ষণ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Expense Modal -->
+  <div id="addExpenseModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('addExpenseModal')">&times;</span>
+      <h3>💸 খরচ বা আয় যোগ করুন</h3>
+      <form onsubmit="saveExpense(event)">
+        <div class="form-group">
+          <label>ধরন</label>
+          <select id="expTypeInput">
+            <option value="expense">খরচ (ব্যয়)</option>
+            <option value="income">বিক্রয় (আয়)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>তারিখ *</label>
+          <input type="date" id="expDateInput" required />
+        </div>
+        <div class="form-group">
+          <label>বিবরণ / উদ্দেশ্য *</label>
+          <input type="text" id="expDescInput" required placeholder="যেমন: শসা বীজ ক্রয় বা ইউরিয়া সার" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>পরিমাণ</label>
+            <input type="number" id="expQtyInput" value="1" min="0.01" step="any" oninput="calcExpensePreview()" />
+          </div>
+          <div class="form-group">
+            <label>একক দর (৳)</label>
+            <input type="number" id="expRateInput" value="0" min="0" step="any" oninput="calcExpensePreview()" />
+          </div>
+        </div>
+        <div class="calc-preview">মোট হিসাব: <strong id="expTotalPreview">৳ 0</strong></div>
+        <button type="submit" class="btn-primary full-width">যোগ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div id="addTaskModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('addTaskModal')">&times;</span>
+      <h3>📅 ক্যালেন্ডারে কাজ যোগ করুন</h3>
+      <form onsubmit="saveCalendarTask(event)">
+        <div class="form-group">
+          <label>তারিখ</label>
+          <input type="date" id="taskDateInput" required />
+        </div>
+        <div class="form-group">
+          <label>কাজের বিবরণ *</label>
+          <input type="text" id="taskTitleInput" required placeholder="যেমন: আজকে বীজ দেওয়ার দিন / পানি দেওয়ার দিন" />
+        </div>
+        <button type="submit" class="btn-primary full-width">যোগ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Memo Modal -->
+  <div id="newMemoModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('newMemoModal')">&times;</span>
+      <h3>📝 নতুন মেমো লিখুন</h3>
+      <form onsubmit="saveNewMemo(event)">
+        <div class="form-group">
+          <label>শিরোনাম *</label>
+          <input type="text" id="memoTitleInput" required placeholder="মেমোর শিরোনাম" />
+        </div>
+        <div class="form-group">
+          <label>বিষয়বস্তু *</label>
+          <textarea id="memoBodyInput" rows="4" required placeholder="বিস্তারিত লিখুন..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary full-width">সংরক্ষণ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Auth & Role Modal -->
+  <div id="authModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('authModal')">&times;</span>
+      <h3>🔐 জিমেইল লগইন ও পারমিশন</h3>
+      <p class="hint-text">যেকোনো ডিভাইস থেকে ডাটা সিঙ্ক করতে জিমেইল দিয়ে লগইন করুন অথবা নিচে থেকে রোল (Permission) পরীক্ষা করুন।</p>
+      
+      <div class="auth-box">
+        <button class="btn-google" onclick="signInWithGoogle()">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G" width="18" />
+          জিমেইল (Google) দিয়ে লগইন করুন
+        </button>
+        <button id="logoutBtn" class="btn-secondary" style="display:none; margin-top:8px; width:100%;" onclick="signOutGoogle()">লগআউট করুন</button>
+      </div>
+
+      <div class="form-group" style="margin-top: 16px;">
+        <label>বর্তমান পারমিশন রোল (RBAC):</label>
+        <select id="roleSelect" onchange="changeUserRole(this.value)">
+          <option value="admin">অ্যাডমিন (Admin) - সবকিছু করতে পারবেন</option>
+          <option value="editor">এডিটর (Editor) - এডিট করতে পারবেন, মুছতে পারবেন না</option>
+          <option value="viewer">ভিউয়ার (Viewer) - শুধুমাত্র দেখতে পারবেন</option>
+        </select>
+      </div>
+
+      <div style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px;">
+        <h4 style="font-size:0.92rem; margin-bottom:8px;">👥 যুক্ত ইমেইল ও পারমিশন তালিকা</h4>
+        <div id="connectedEmailsList" style="font-size:0.84rem; display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Gemini API & Firebase Config) -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('settingsModal')">&times;</span>
+      <h3>⚙️ সেটিংস (Gemini AI ও Cloud Sync)</h3>
+      <div class="form-group">
+        <label>Gemini API Key (AI শিডিউলের জন্য):</label>
+        <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." />
+      </div>
+      <div class="form-group">
+        <label>Firebase Config JSON (মাল্টি-ডিভাইস সিঙ্কের জন্য - ঐচ্ছিক):</label>
+        <textarea id="firebaseConfigInput" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}'></textarea>
+      </div>
+      <button class="btn-primary full-width" onclick="saveSettings()">সেটিংস সংরক্ষণ করুন</button>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Optional - works offline if not loaded) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="app.js?v=9"></script>
+</body>
+</html>

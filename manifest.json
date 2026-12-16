@@ -1,0 +1,22 @@
+{
+  "name": "আলবারাকা এগ্রো ফার্ম",
+  "short_name": "আলবারাকা এগ্রো",
+  "description": "আলবারাকা এগ্রো ফার্ম - প্রোগ্রাম ম্যানেজমেন্ট, খরচ হিসাব, ক্যালেন্ডার ও মেমো সফটওয়্যার",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f8f4",
+  "theme_color": "#1b5e20",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "Al-Barakah-Assets/logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "Al-Barakah-Assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
