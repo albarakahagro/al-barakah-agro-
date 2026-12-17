@@ -593,6 +593,48 @@ body.role-viewer .viewer-only-date { display: inline; }
 .sum-box small { display: block; font-size: 0.76rem; color: #94a3b8; }
 .sum-box strong { font-size: 1.08rem; }
 
+.inline-expense-form {
+  display: grid;
+  grid-template-columns: 70px 130px 1fr 75px 85px auto auto;
+  gap: 6px;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(132, 204, 22, 0.22);
+}
+
+.inline-expense-form input,
+.inline-expense-form select {
+  padding: 7px 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.84rem;
+  width: 100%;
+}
+
+.inline-expense-form select option {
+  background: #072b14;
+}
+
+.inline-total-badge {
+  font-weight: 700;
+  color: var(--lime-bright);
+  font-size: 0.88rem;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .inline-expense-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .table-responsive { overflow-x: auto; }
 
 .data-table {

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <!-- Top Navigation Header -->
@@ -170,6 +170,20 @@
                 <strong id="progNetProfit">৳ 0</strong>
               </div>
             </div>
+
+            <!-- Inline Quick Input Bar -->
+            <form class="inline-expense-form role-write" onsubmit="saveInlineExpense(event)">
+              <select id="inlineExpType">
+                <option value="expense">ব্যয়</option>
+                <option value="income">আয়</option>
+              </select>
+              <input type="date" id="inlineExpDate" required />
+              <input type="text" id="inlineExpDesc" placeholder="কী খরচ/আয়? বিবরণ লিখুন..." required />
+              <input type="number" id="inlineExpQty" value="1" min="0.01" step="any" placeholder="পরিমাণ" oninput="calcInlinePreview()" />
+              <input type="number" id="inlineExpRate" placeholder="দর (৳)" min="0" step="any" required oninput="calcInlinePreview()" />
+              <span id="inlineExpTotal" class="inline-total-badge">৳ 0</span>
+              <button type="submit" class="btn-primary btn-sm">+ যোগ</button>
+            </form>
 
             <div class="table-responsive">
               <table class="data-table">
@@ -531,6 +545,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

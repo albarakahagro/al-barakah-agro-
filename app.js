@@ -385,6 +385,8 @@ function openProjectDetail(projId) {
   document.getElementById('detailProgramAge').textContent = `বয়স: ${age} দিন`;
 
   renderExpenses(proj);
+  const inlineDate = document.getElementById('inlineExpDate');
+  if (inlineDate) inlineDate.value = todayStr();
   calDate = new Date();
   selectedCalDate = todayStr();
   renderCalendar(proj);
@@ -455,6 +457,32 @@ function renderExpenses(proj) {
   document.getElementById('progTotalIncome').textContent = `৳ ${totalInc.toLocaleString()}`;
   const net = totalInc - totalExp;
   document.getElementById('progNetProfit').textContent = `৳ ${net.toLocaleString()}`;
+}
+
+function calcInlinePreview() {
+  const qty = Number(document.getElementById('inlineExpQty').value) || 0;
+  const rate = Number(document.getElementById('inlineExpRate').value) || 0;
+  document.getElementById('inlineExpTotal').textContent = `৳ ${(qty * rate).toLocaleString()}`;
+}
+
+function saveInlineExpense(e) {
+  e.preventDefault();
+  const proj = getCurrentProject();
+  if (!proj) return;
+  proj.expenses.push({
+    id: 'exp_' + Date.now(),
+    type: document.getElementById('inlineExpType').value,
+    date: document.getElementById('inlineExpDate').value,
+    desc: document.getElementById('inlineExpDesc').value.trim(),
+    qty: Number(document.getElementById('inlineExpQty').value) || 1,
+    rate: Number(document.getElementById('inlineExpRate').value) || 0
+  });
+  saveData();
+  document.getElementById('inlineExpDesc').value = '';
+  document.getElementById('inlineExpQty').value = '1';
+  document.getElementById('inlineExpRate').value = '';
+  calcInlinePreview();
+  renderExpenses(proj);
 }
 
 function openAddExpenseModal() {
