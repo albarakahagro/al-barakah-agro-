@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Hindi Animation Studio — 9:16 Reel Generator</title>
+  <link rel="icon" type="image/jpeg" href="../Al-Barakah-Assets/favicon.jpg?v=11" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans Devanagari', sans-serif;
+      background: #072b14;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      gap: 16px;
+    }
+    h1 { font-size: 1.3rem; color: #a3e635; text-align: center; }
+    .studio-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+      align-items: flex-start;
+      max-width: 1000px;
+      width: 100%;
+    }
+    canvas {
+      width: 340px;
+      height: 604px;
+      border-radius: 18px;
+      border: 3px solid #84cc16;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+      background: #0b132b;
+    }
+    .controls-panel {
+      background: rgba(12, 50, 25, 0.85);
+      border: 1px solid rgba(132, 204, 22, 0.25);
+      border-radius: 16px;
+      padding: 20px;
+      width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-play { background: #84cc16; color: #052310; }
+    .btn-rec { background: #ef4444; color: #fff; }
+    .btn-sec { background: rgba(255,255,255,0.12); color: #fff; }
+    .scene-btns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .scene-btns button { padding: 7px 4px; font-size: 0.8rem; }
+    .status { font-size: 0.85rem; color: #a3e635; min-height: 20px; }
+    label { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>🎬 2D Vector Hindi Reel Studio (9:16)</h1>
+  <div class="studio-wrap">
+    <canvas id="stage" width="540" height="960"></canvas>
+
+    <div class="controls-panel">
+      <h3>कंट्रोल्स (Controls)</h3>
+      <button class="btn-play" onclick="togglePlay()">▶ Play / Pause</button>
+      <button class="btn-sec" onclick="restartAnim()">🔄 শুরু থেকে দেখুন (Restart)</button>
+      <button class="btn-rec" onclick="recordAndDownload()">⏺ ভিডিও রেকর্ড ও ডাউনলোড (.webm)</button>
+
+      <label>
+        <input type="checkbox" id="voiceToggle" checked />
+        🔊 हिंदी वॉइसओवर (Hindi Voice)
+      </label>
+
+      <div style="margin-top:6px;">
+        <small style="color:#cbd5e1;">सीन चुनें (Jump to Scene):</small>
+        <div class="scene-btns" style="margin-top:6px;">
+          <button class="btn-sec" onclick="jumpScene(0)">S1</button>
+          <button class="btn-sec" onclick="jumpScene(1)">S2</button>
+          <button class="btn-sec" onclick="jumpScene(2)">S3</button>
+          <button class="btn-sec" onclick="jumpScene(3)">S4</button>
+          <button class="btn-sec" onclick="jumpScene(4)">S5</button>
+        </div>
+      </div>
+
+      <div id="statusMsg" class="status">প্রস্তুত! Play বা Record বাটনে ক্লিক করুন।</div>
+      <p style="font-size:0.8rem; color:#94a3b8; line-height:1.4;">
+        <strong>नए कैरेक्टर:</strong> कबीर (युवा ग्रामीण) और रामू चाचा (बुज़ुर्ग ग्रामीण)।<br/>
+        <strong>स्टाइल:</strong> मोटी काली आउटलाइन, 2D कटआउट एनिमेशन और हिंदी सबटाइटल।
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+
+    const SCENES = [
+      { dur: 5.5, text: '200 साल पहले... रात में पुआल बिछा रहा है कबीर।' },
+      { dur: 5.5, text: 'रामू चाचा बोले: क्या इस पानी से बर्फ बनेगी?' },
+      { dur: 5.5, text: 'दिन में पानी अभी भी तरल है, ठंड कम है।' },
+      { dur: 5.5, text: 'आधी रात को ठंड तेज़ी से नीचे गिरती है!' },
+      { dur: 6.0, text: 'सुबह तैयार है... बर्फ की एक चमकती चकती!' }
+    ];
+
+    let isPlaying = true;
+    let currentScene = 0;
+    let sceneTime = 0;
+    let lastTs = performance.now();
+    let lastSpokenScene = -1;
+
+    // Snowflakes & sparkles
+    const particles = Array.from({ length: 35 }, () => ({
+      x: Math.random() * 540,
+      y: Math.random() * 960,
+      r: 2 + Math.random() * 4,
+      speed: 1.5 + Math.random() * 2.5
+    }));
+
+    function speakHindi(text) {
+      if (!document.getElementById('voiceToggle').checked || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'hi-IN';
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      if (!isPlaying && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function restartAnim() {
+      currentScene = 0;
+      sceneTime = 0;
+      lastSpokenScene = -1;
+      isPlaying = true;
+    }
+
+    function jumpScene(idx) {
+      currentScene = idx;
+      sceneTime = 0;
+      lastSpokenScene = -1;
+      isPlaying = true;
+    }
+
+    // Helper: Bold 2D Vector Shape
+    function strokeFill(fill, stroke = '#111', lw = 4) {
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (lw > 0) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+
+    // Draw Kabir (New Character 1: Young Villager - Teal Kurta, White Headband)
+    function drawKabir(x, y, scale = 1, pose = 'stand', expr = 'neutral', t = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const armSwing = Math.sin(t * 6) * 14;
+      // Legs / Dhoti
+      ctx.beginPath();
+      ctx.roundRect(-24, 40, 48, 70, 10);
+      strokeFill('#1e3a8a');
+
+      // Teal Kurta
+      ctx.beginPath();
+      ctx.roundRect(-28, -25, 56, 72, 12);
+      strokeFill('#0d9488');
+
+      // Left & Right Arms
+      ctx.save();
+      ctx.translate(-26, -15);
+      ctx.rotate((pose === 'spread' ? -0.6 : 0.2) + armSwing * 0.02);
+      ctx.beginPath(); ctx.roundRect(-8, 0, 14, 52, 7); strokeFill('#0f766e');
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(26, -15);
+      ctx.rotate((pose === 'hold' ? -2.2 : (pose === 'spread' ? 0.6 : -0.2)) - armSwing * 0.02);
+      ctx.beginPath(); ctx.roundRect(-6, 0, 14, 52, 7); strokeFill('#0f766e');
+      ctx.restore();
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(0, -56, 30, 0, Math.PI * 2);
+      strokeFill('#fde68a');
+
+      // White & Green Headband
+      ctx.beginPath();
+      ctx.roundRect(-30, -76, 60, 14, 6);
+      strokeFill('#ffffff');
+
+      // Eyes
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); ctx.arc(-10, -56, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(10, -56, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      // Expression
+      ctx.beginPath();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 3;
+      if (expr === 'smile') {
+        ctx.arc(0, -45, 10, 0, Math.PI);
+      } else {
+        ctx.moveTo(-8, -42); ctx.lineTo(8, -42);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Draw Ramu Chacha (New Character 2: Older Villager - White Beard, Glasses, Yellow Kurta, Red Gamcha)
+    function drawRamuChacha(x, y, scale = 1, expr = 'surprised', t = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      // White Dhoti
+      ctx.beginPath(); ctx.roundRect(-24, 40, 48, 72, 10); strokeFill('#f8fafc');
+      // Yellow Kurta
+      ctx.beginPath(); ctx.roundRect(-28, -25, 56, 70, 12); strokeFill('#eab308');
+      // Red Gamcha on shoulder
+      ctx.beginPath(); ctx.roundRect(-28, -25, 14, 55, 6); strokeFill('#dc2626');
+
+      // Walking Stick
+      ctx.beginPath();
+      ctx.moveTo(42, 10); ctx.lineTo(46, 112);
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 6; ctx.stroke();
+
+      // Head
+      ctx.beginPath(); ctx.arc(0, -56, 30, 0, Math.PI * 2); strokeFill('#fed7aa');
+      // White Beard
+      ctx.beginPath(); ctx.arc(0, -45, 24, 0, Math.PI); strokeFill('#ffffff');
+
+      // Glasses
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(-11, -58, 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(11, -58, 8, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-3, -58); ctx.lineTo(3, -58); ctx.stroke();
+
+      // Mouth
+      ctx.beginPath();
+      if (expr === 'surprised') {
+        ctx.arc(0, -40, 6, 0, Math.PI * 2); strokeFill('#991b1b');
+      } else {
+        ctx.arc(0, -43, 8, 0, Math.PI); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawSubtitle(text) {
+      ctx.save();
+      ctx.font = '800 28px "Noto Sans Devanagari", sans-serif';
+      ctx.textAlign = 'center';
+      const lines = [];
+      const words = text.split(' ');
+      let line = '';
+      for (const w of words) {
+        if ((line + w).length > 24) { lines.push(line); line = w + ' '; }
+        else line += w + ' ';
+      }
+      lines.push(line);
+
+      let startY = 810;
+      for (const l of lines) {
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#000';
+        ctx.strokeText(l.trim(), 270, startY);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(l.trim(), 270, startY);
+        startY += 40;
+      }
+      ctx.restore();
+    }
+
+    function drawThermometer(x, y, levelRatio, labelText) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Outer Tube
+      ctx.beginPath(); ctx.roundRect(-22, -140, 44, 240, 22); strokeFill('#ffffff');
+      ctx.beginPath(); ctx.arc(0, 115, 36, 0, Math.PI * 2); strokeFill('#ffffff');
+      // Mercury
+      const fillH = Math.max(20, 200 * levelRatio);
+      ctx.beginPath(); ctx.roundRect(-10, 90 - fillH, 20, fillH + 20, 10);
+      ctx.fillStyle = '#ef4444'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 115, 24, 0, Math.PI * 2);
+      ctx.fillStyle = '#ef4444'; ctx.fill();
+
+      // Label
+      ctx.font = '800 24px "Noto Sans Devanagari", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 6; ctx.strokeStyle = '#000';
+      ctx.strokeText(labelText, 0, 185);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(labelText, 0, 185);
+      ctx.restore();
+    }
+
+    function renderFrame(dt) {
+      if (isPlaying) {
+        sceneTime += dt;
+        if (sceneTime >= SCENES[currentScene].dur) {
+          sceneTime = 0;
+          currentScene = (currentScene + 1) % SCENES.length;
+        }
+        if (lastSpokenScene !== currentScene) {
+          lastSpokenScene = currentScene;
+          speakHindi(SCENES[currentScene].text);
+        }
+      }
+
+      const t = sceneTime;
+      ctx.clearRect(0, 0, 540, 960);
+
+      // Background by Scene
+      if (currentScene === 0 || currentScene === 1) {
+        // Night Scene
+        const grad = ctx.createLinearGradient(0, 0, 0, 960);
+        grad.addColorStop(0, '#0b132b'); grad.addColorStop(1, '#1c2541');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 540, 960);
+
+        // Moon & Stars
+        ctx.beginPath(); ctx.arc(430, 130, 48, 0, Math.PI * 2); strokeFill('#fef08a', '#facc15', 3);
+        ctx.fillStyle = '#fff';
+        for (let i = 0; i < 15; i++) {
+          ctx.beginPath(); ctx.arc((i * 73) % 520 + 10, (i * 47) % 300 + 30, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        // Hut
+        ctx.beginPath(); ctx.moveTo(40, 520); ctx.lineTo(130, 430); ctx.lineTo(220, 520); strokeFill('#92400e');
+        ctx.beginPath(); ctx.rect(60, 520, 140, 110); strokeFill('#b45309');
+        // Ground
+        ctx.beginPath(); ctx.rect(0, 620, 540, 340); strokeFill('#14532d');
+        // Straw Mat
+        ctx.beginPath(); ctx.roundRect(140, 670, 260, 65, 16); strokeFill('#d97706');
+      } else if (currentScene === 2) {
+        // Day Scene (Mustard Fields)
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, 0, 540, 620);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 520, 540, 120);
+        ctx.fillStyle = '#ca8a04'; ctx.fillRect(0, 620, 540, 340);
+        // Water Basin
+        ctx.beginPath(); ctx.ellipse(220, 660, 110, 35, 0, 0, Math.PI * 2); strokeFill('#94a3b8');
+        ctx.beginPath(); ctx.ellipse(220, 655, 95, 25, 0, 0, Math.PI * 2); strokeFill('#0ea5e9');
+      } else if (currentScene === 3) {
+        // Winter Drop Scene
+        const grad = ctx.createLinearGradient(0, 0, 0, 960);
+        grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 540, 960);
+      } else {
+        // Morning Ice Disc Scene
+        const grad = ctx.createLinearGradient(0, 0, 0, 960);
+        grad.addColorStop(0, '#0ea5e9'); grad.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 540, 640);
+        ctx.beginPath(); ctx.rect(0, 640, 540, 320); strokeFill('#15803d');
+      }
+
+      // Scene Elements & Characters
+      if (currentScene === 0) {
+        drawKabir(280, 570, 1.35, 'spread', 'neutral', t);
+        // Sparkles
+        ctx.fillStyle = '#fde047';
+        for (let i = 0; i < 8; i++) {
+          ctx.beginPath();
+          ctx.arc(200 + Math.sin(t * 4 + i) * 90, 660 + Math.cos(t * 5 + i) * 20, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (currentScene === 1) {
+        drawKabir(190, 575, 1.25, 'stand', 'neutral', t);
+        drawRamuChacha(370, 575, 1.3, 'surprised', t);
+      } else if (currentScene === 2) {
+        const level = 0.72 + Math.sin(t * 2) * 0.04;
+        drawThermometer(410, 370, level, 'पानी अभी तरल है');
+      } else if (currentScene === 3) {
+        const drop = Math.max(0.12, 0.8 - (t / SCENES[3].dur) * 0.68);
+        drawThermometer(270, 370, drop, 'ठंड ↓ गिर रही है');
+        // Falling snow
+        ctx.fillStyle = '#fff';
+        particles.forEach((p) => {
+          p.y = (p.y + p.speed) % 960;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (currentScene === 4) {
+        drawKabir(185, 575, 1.3, 'hold', 'smile', t);
+        drawRamuChacha(375, 575, 1.3, 'smile', t);
+        // Glowing Ice Disc
+        ctx.save();
+        ctx.translate(235, 445);
+        ctx.beginPath(); ctx.ellipse(0, 0, 58, 22, -0.15, 0, Math.PI * 2);
+        strokeFill('rgba(224, 242, 254, 0.92)', '#0284c7', 4);
+        ctx.restore();
+      }
+
+      drawSubtitle(SCENES[currentScene].text);
+    }
+
+    function loop(ts) {
+      const dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+      renderFrame(dt);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // Record & Download WebM
+    function recordAndDownload() {
+      const status = document.getElementById('statusMsg');
+      status.textContent = '⏺ रिकॉर्डिंग शुरू... (28 सेकंड प्रतीक्षा करें)';
+      restartAnim();
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'hindi-2d-animation-reel.webm';
+        a.click();
+        status.textContent = '✅ वीडियो डाउनलोड हो गया!';
+      };
+      recorder.start();
+      const totalMs = SCENES.reduce((s, x) => s + x.dur, 0) * 1000;
+      setTimeout(() => recorder.stop(), totalMs);
+    }
+  </script>
+</body>
+</html>
