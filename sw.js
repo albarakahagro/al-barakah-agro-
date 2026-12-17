@@ -1,4 +1,4 @@
-const CACHE_NAME = 'al-barakah-agro-v11';
+const CACHE_NAME = 'al-barakah-agro-v12';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
